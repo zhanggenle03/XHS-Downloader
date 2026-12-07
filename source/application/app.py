@@ -498,10 +498,19 @@ class XHS:
             "状态",
             "原因",
         ]
+        # 上游在互动数据缺失时填入 -1，导出时转为空白，避免被误读为真实数值
+        interaction_fields = ("收藏数量", "评论数量", "分享数量", "点赞数量")
+        rows = []
+        for result in results:
+            row = dict(result)
+            for field in interaction_fields:
+                value = row.get(field)
+                row[field] = "" if value is None or str(value).strip() == "-1" else value
+            rows.append(row)
         with open(filepath, "w", encoding="utf-8-sig", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=fieldnames)
             writer.writeheader()
-            writer.writerows(results)
+            writer.writerows(rows)
         self.logging(_("任务详情已导出至：{0}").format(filepath))
 
     async def extract_cli(
