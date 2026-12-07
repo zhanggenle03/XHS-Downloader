@@ -130,6 +130,7 @@ class TaskState:
     script_data: dict[str, Any] | None = None
     index: list | tuple | None = None
     display_text: str | None = None
+    batch_id: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         """转换为可通过 PyWebView 序列化给 JavaScript 的普通字典。"""
@@ -180,6 +181,8 @@ class GuiBackend:
         self.worker: asyncio.Task | None = None
         self.monitor_task: asyncio.Task | None = None
         self.tasks: dict[str, TaskState] = {}
+        self.batch_results: dict[str, list[dict[str, Any]]] = {}
+        self.batch_pending: dict[str, int] = {}
         self.files: dict[str, dict[str, Any]] = {}
         self.history_revision = 0
         self.logs: deque[dict[str, str]] = deque(maxlen=300)
@@ -320,13 +323,18 @@ class GuiBackend:
         source: str,
         index: list | tuple | None = None,
     ) -> list[str]:
-        """提取文本中的作品链接，为每个链接建立 pending 任务并放入队列。"""
+        """提取文本中的作品链接，为同一次提交建立批次并逐链接入队。"""
 
         if not self.xhs or not self.task_queue:
             return []
         links = await self.xhs.extract_links(content)
         if index:
             links = links[:1]
+        if not links:
+            return []
+        batch_id = uuid4().hex
+        self.batch_results[batch_id] = []
+        self.batch_pending[batch_id] = len(links)
         ids = []
         for link in links:
             task_id = uuid4().hex
@@ -336,6 +344,7 @@ class GuiBackend:
                 source=source,
                 index=index,
                 display_text=task_display_id(link),
+                batch_id=batch_id,
             )
             self.task_queue.put_nowait(task_id)
             ids.append(task_id)
@@ -390,13 +399,13 @@ class GuiBackend:
         if task.state != "pending":
             return
         task.state = "processing"
+        statistics: dict[str, Any] = {}
+
+        def capture_statistics(value: dict[str, Any]) -> None:
+            statistics.update(value)
+
         try:
             # extract() 通过回调返回汇总统计，GUI 不根据 URL 推断任务结果。
-            statistics: dict[str, Any] = {}
-
-            def capture_statistics(value: dict[str, Any]) -> None:
-                statistics.update(value)
-
             if task.script_data is None:
                 await self.xhs.extract(
                     task.url,
@@ -406,6 +415,7 @@ class GuiBackend:
                     progress_callback=self.on_file_progress,
                     task_id=task.task_id,
                     result_callback=capture_statistics,
+                    export_csv=False,
                 )
             else:
                 await self.xhs.deal_script_tasks(
@@ -430,6 +440,28 @@ class GuiBackend:
         except Exception as error:
             task.state = "failed"
             self.add_log(str(error), "error")
+        finally:
+            await self._finish_batch_task(task, statistics.get("results", []))
+
+    async def _finish_batch_task(
+        self,
+        task: TaskState,
+        results: list[dict[str, Any]],
+    ) -> None:
+        """汇总同一批次的结果；批次全部结束后只导出一个 CSV。"""
+
+        batch_id = task.batch_id
+        if not batch_id:
+            return
+        self.batch_results.setdefault(batch_id, []).extend(results)
+        remaining = self.batch_pending.get(batch_id, 1) - 1
+        if remaining > 0:
+            self.batch_pending[batch_id] = remaining
+            return
+        self.batch_pending.pop(batch_id, None)
+        rows = self.batch_results.pop(batch_id, [])
+        if rows and self.xhs:
+            await self.xhs.export_task_csv(rows)
 
     def on_file_progress(self, event: dict[str, Any]) -> None:
         """接收下载器的实时文件事件，按“任务 ID + 文件名”更新进度。"""
@@ -467,6 +499,7 @@ class GuiBackend:
         if not task or task.state != "pending":
             return False
         task.state = "cancelled"
+        await self._finish_batch_task(task, [])
         return True
 
     async def clear_finished(self) -> int:

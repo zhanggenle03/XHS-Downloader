@@ -335,6 +335,7 @@ class XHS:
         task_id: str | None = None,
         result_callback: Callable[[dict], None] | None = None,
         proxy: str | None = None,
+        export_csv: bool = True,
     ) -> list[dict]:
         if not (
             urls := await self.extract_links(
@@ -386,7 +387,8 @@ class XHS:
         self.show_statistics(
             statistics,
         )
-        await self.export_task_csv(statistics.results)
+        if export_csv:
+            await self.export_task_csv(statistics.results)
         if result_callback:
             result_callback(
                 {
@@ -395,6 +397,7 @@ class XHS:
                     "success": statistics.success,
                     "fail": statistics.fail,
                     "skip": statistics.skip,
+                    "results": statistics.results,
                 }
             )
         return result
@@ -465,7 +468,7 @@ class XHS:
         import csv
 
         filename = "TaskResult_{0}.csv".format(
-            datetime.now().strftime("%Y%m%d_%H%M%S")
+            datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         )
         filepath = self.manager.folder.joinpath(filename)
         fieldnames = [
@@ -760,6 +763,7 @@ class XHS:
                     "success": count.success,
                     "fail": count.fail,
                     "skip": count.skip,
+                    "results": count.results,
                 }
             )
         return result
