@@ -186,6 +186,7 @@ class GuiBackend:
         self.tasks: dict[str, TaskState] = {}
         self.batch_results: dict[str, list[dict[str, Any]]] = {}
         self.batch_pending: dict[str, int] = {}
+        self.consecutive_failures = 0
         self.files: dict[str, dict[str, Any]] = {}
         self.history_revision = 0
         self.logs: deque[dict[str, str]] = deque(maxlen=300)
@@ -447,6 +448,31 @@ class GuiBackend:
             self.add_log(str(error), "error")
         finally:
             await self._finish_batch_task(task, statistics.get("results", []))
+            await self._check_consecutive_failures(task)
+
+    async def _check_consecutive_failures(self, task: TaskState) -> None:
+        """跨任务累计连续失败；达到阈值时自动暂停队列并取消待处理任务。"""
+
+        if not self.xhs:
+            return
+        limit = self.xhs.max_consecutive_failures
+        if limit is None or limit <= 0:
+            return
+        if task.state == "failed":
+            self.consecutive_failures += 1
+        elif task.state in ("success", "skipped"):
+            self.consecutive_failures = 0
+        else:
+            # 用户主动取消的作品不计入连续失败，也不打断已有计数。
+            return
+        if self.consecutive_failures < limit:
+            return
+        self.add_log(
+            _("连续 {0} 个作品失败，自动终止任务").format(limit),
+            "error",
+        )
+        self._set_queue_paused(True)
+        await self.cancel_all_pending()
 
     async def _finish_batch_task(
         self,
@@ -507,16 +533,22 @@ class GuiBackend:
         await self._finish_batch_task(task, [])
         return True
 
-    async def toggle_queue_pause(self) -> bool:
-        """暂停/恢复任务队列；暂停只影响尚未开始的任务。"""
+    def _set_queue_paused(self, paused: bool) -> None:
+        """更新队列暂停状态；恢复时重置连续失败计数，避免再次触发。"""
 
-        self.queue_paused = not self.queue_paused
-        if self.queue_paused:
+        self.queue_paused = paused
+        if paused:
             self._queue_resumed.clear()
             self.add_log(_("任务队列已暂停"), "warning")
         else:
+            self.consecutive_failures = 0
             self._queue_resumed.set()
             self.add_log(_("任务队列已继续"), "success")
+
+    async def toggle_queue_pause(self) -> bool:
+        """暂停/恢复任务队列；暂停只影响尚未开始的任务。"""
+
+        self._set_queue_paused(not self.queue_paused)
         return self.queue_paused
 
     async def cancel_all_pending(self) -> int:
