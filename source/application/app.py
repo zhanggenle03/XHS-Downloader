@@ -227,8 +227,6 @@ class XHS:
             script_port,
         )
         self.max_consecutive_failures = max_consecutive_failures
-        self._cancel_event = Event()
-        self._cancel_event.clear()
 
     def __extract_image(self, container: dict, data: Namespace):
         links, lives = self.image.get_image_link(data, self.manager.image_format)
@@ -351,9 +349,6 @@ class XHS:
         self.logging(_("共 {0} 个小红书作品待处理...").format(total))
         result = []
         for i, url_ in enumerate(urls, start=1):
-            if self._cancel_event.is_set():
-                self.logging(_("用户已取消任务"), WARNING)
-                break
             self.logging(_("[{0}/{1}] 处理第 {0} 个作品...").format(i, total))
             fail_before = statistics.fail
             result.append(
@@ -489,10 +484,6 @@ class XHS:
             writer.writerows(results)
         self.logging(_("任务详情已导出至：{0}").format(filepath))
 
-    def cancel_task(self):
-        """请求取消当前运行的任务"""
-        self._cancel_event.set()
-
     async def extract_cli(
         self,
         url: str,
@@ -517,9 +508,6 @@ class XHS:
             total = len(url)
             statistics = new_statistics(total)
             for i, u in enumerate(url, start=1):
-                if self._cancel_event.is_set():
-                    self.logging(_("用户已取消任务"), WARNING)
-                    break
                 self.logging(_("[{0}/{1}] 处理第 {0} 个作品...").format(i, total))
                 fail_before = statistics.fail
                 await self.__deal_extract(

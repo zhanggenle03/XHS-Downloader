@@ -1,5 +1,4 @@
 from textual.app import ComposeResult
-from textual.binding import Binding
 from textual.containers import Grid
 from textual.screen import ModalScreen
 from textual.widgets import Label, LoadingIndicator
@@ -10,9 +9,10 @@ __all__ = ["Loading"]
 
 
 class Loading(ModalScreen):
-    BINDINGS = [
-        Binding("escape", "cancel_task", _("取消")),
-    ]
+    def __init__(
+        self,
+    ):
+        super().__init__()
 
     def compose(self) -> ComposeResult:
         yield Grid(
@@ -20,6 +20,3 @@ class Loading(ModalScreen):
             LoadingIndicator(),
             classes="loading",
         )
-
-    def action_cancel_task(self):
-        self.app.APP.cancel_task()
