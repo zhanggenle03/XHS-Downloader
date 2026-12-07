@@ -57,6 +57,9 @@
     <symbol id="play" viewBox="0 0 24 24">
         <path d="m6 3 14 9-14 9Z"/>
     </symbol>
+    <symbol id="pause" viewBox="0 0 24 24">
+        <path d="M8 5v14M16 5v14"/>
+    </symbol>
     <symbol id="x" viewBox="0 0 24 24">
         <path d="M18 6 6 18M6 6l12 12"/>
     </symbol>
@@ -283,6 +286,16 @@
             <section class="view" data-page="queue">
                 <div class="page-heading queue-heading">
                     <div class="heading-actions">
+                        <button class="secondary-button" id="toggleQueuePause" type="button">
+                            <svg>
+                                <use href="#pause"/>
+                            </svg>
+                            <span id="queuePauseLabel" data-i18n="queue.pause"></span></button>
+                        <button class="secondary-button danger-subtle" id="cancelAllPending" type="button">
+                            <svg>
+                                <use href="#x"/>
+                            </svg>
+                            <span data-i18n="queue.cancel_all"></span></button>
                         <button class="secondary-button" id="copyTaskLinks" type="button">
                             <svg>
                                 <use href="#clipboard"/>

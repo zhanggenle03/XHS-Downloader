@@ -365,6 +365,24 @@
         refreshQueue();
     });
 
+    document.getElementById("toggleQueuePause").addEventListener("click", () => {
+        void runNativeAction(async () => {
+            const paused = await nativeApi.toggle_queue_pause();
+            applyQueuePauseState(paused);
+        });
+    });
+
+    document.getElementById("cancelAllPending").addEventListener("click", () => {
+        void runNativeAction(async () => {
+            const count = await nativeApi.cancel_all_pending();
+            if (count) {
+                showToast(formatTranslated("toast.pending_cancelled", [count]));
+            } else {
+                showToast(translateText("toast.no_pending_tasks"), "warning");
+            }
+        });
+    });
+
     document.getElementById("copyTaskLinks").addEventListener("click", () => {
         void runNativeAction(async () => {
             const copied = await nativeApi.copy_task_links(currentQueueFilter);
@@ -1215,9 +1233,20 @@
         });
     }
 
+    function applyQueuePauseState(paused) {
+        const button = document.getElementById("toggleQueuePause");
+        const label = document.getElementById("queuePauseLabel");
+        if (!button || !label) return;
+        const active = Boolean(paused);
+        label.textContent = translateText(active ? "queue.resume" : "queue.pause");
+        button.querySelector("use")?.setAttribute("href", active ? "#play" : "#pause");
+        button.classList.toggle("danger-subtle", active);
+    }
+
     function applyNativeState(state) {
         // 应用一次完整状态快照；仅在 revision 变化时重新查询下载记录数据库。
         renderNativeTaskLists(state.tasks, state.files);
+        applyQueuePauseState(state.queue_paused);
         const enabled = Boolean(state.history_enabled);
         const revision = Number(state.history_revision);
         const shouldRefreshHistory = enabled && (lastHistoryRevision !== revision || !historyEnabled);

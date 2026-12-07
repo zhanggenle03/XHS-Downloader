@@ -179,6 +179,9 @@ class GuiBackend:
         self.xhs: XHS | None = None
         self.task_queue: asyncio.Queue[str] | None = None
         self.worker: asyncio.Task | None = None
+        self.queue_paused = False
+        self._queue_resumed = asyncio.Event()
+        self._queue_resumed.set()
         self.monitor_task: asyncio.Task | None = None
         self.tasks: dict[str, TaskState] = {}
         self.batch_results: dict[str, list[dict[str, Any]]] = {}
@@ -387,6 +390,8 @@ class GuiBackend:
         while True:
             task_id = await self.task_queue.get()
             try:
+                # 暂停期间任务保留在队列中，恢复后继续按顺序处理。
+                await self._queue_resumed.wait()
                 task = self.tasks.get(task_id)
                 if task and task.state != "cancelled":
                     await self._process_task(task)
@@ -501,6 +506,32 @@ class GuiBackend:
         task.state = "cancelled"
         await self._finish_batch_task(task, [])
         return True
+
+    async def toggle_queue_pause(self) -> bool:
+        """暂停/恢复任务队列；暂停只影响尚未开始的任务。"""
+
+        self.queue_paused = not self.queue_paused
+        if self.queue_paused:
+            self._queue_resumed.clear()
+            self.add_log(_("任务队列已暂停"), "warning")
+        else:
+            self._queue_resumed.set()
+            self.add_log(_("任务队列已继续"), "success")
+        return self.queue_paused
+
+    async def cancel_all_pending(self) -> int:
+        """取消全部待处理任务，并返回实际取消数量。"""
+
+        cancelled = 0
+        for task in list(self.tasks.values()):
+            if task.state != "pending":
+                continue
+            task.state = "cancelled"
+            await self._finish_batch_task(task, [])
+            cancelled += 1
+        if cancelled:
+            self.add_log(_("已取消 {0} 个待处理任务").format(cancelled), "warning")
+        return cancelled
 
     async def clear_finished(self) -> int:
         """移除已结束任务及其文件快照，并返回移除数量。"""
@@ -804,6 +835,7 @@ class GuiBackend:
         return {
             "disclaimer_accepted": self.settings["disclaimer_accepted"],
             "tasks": tasks,
+            "queue_paused": self.queue_paused,
             "files": list(self.files.values()),
             "history_enabled": history_enabled,
             "history_revision": self.history_revision,
@@ -880,6 +912,16 @@ class GuiApi:
         """取消一个仍处于 pending 状态的任务。"""
 
         return self._backend.call(self._backend.cancel_task(task_id))
+
+    def toggle_queue_pause(self) -> bool:
+        """暂停或恢复任务队列，返回当前是否处于暂停状态。"""
+
+        return self._backend.call(self._backend.toggle_queue_pause())
+
+    def cancel_all_pending(self) -> int:
+        """取消全部待处理任务，返回取消数量。"""
+
+        return self._backend.call(self._backend.cancel_all_pending())
 
     def clear_finished(self) -> int:
         """清理已完成、失败、跳过或取消的任务。"""

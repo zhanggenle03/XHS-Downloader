@@ -65,6 +65,9 @@ def get_ui_messages() -> dict[str, str]:
         "queue.failed": _("失败"),
         "queue.skipped": _("跳过"),
         "queue.cancelled": _("已取消"),
+        "queue.pause": _("暂停队列"),
+        "queue.resume": _("继续队列"),
+        "queue.cancel_all": _("取消全部待处理"),
         "queue.all": _("全部"),
         "queue.current_filter_empty": _("当前筛选结果为空"),
         "download.files": _("文件下载进度"),
@@ -199,6 +202,8 @@ def get_ui_messages() -> dict[str, str]:
         "toast.no_supported_link": _("提取小红书作品链接失败"),
         "toast.links_copied": _("已复制 {0} 个链接"),
         "toast.no_links_to_copy": _("当前筛选下没有作品"),
+        "toast.pending_cancelled": _("已取消 {0} 个待处理任务"),
+        "toast.no_pending_tasks": _("没有待处理的任务"),
         "name.drag_disable": _("拖动调整顺序，点击停用"),
         "name.drag_enable": _("拖动或点击启用"),
     }
