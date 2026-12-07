@@ -1125,6 +1125,8 @@
         document.getElementById("settingsImageFormat").value = settings.image_format.toLowerCase();
         document.getElementById("settingsVideoPreference").value = settings.video_preference;
         document.getElementById("settingsNoteFormat").value = settings.note_format;
+        document.getElementById("settingsMaxConsecutiveFailures").value = String(
+            settings.max_consecutive_failures);
         document.getElementById("settingsFolderMode").checked = Boolean(settings.folder_mode);
         document.getElementById("settingsAuthorArchive").checked = Boolean(settings.author_archive);
         document.getElementById("settingsDownloadRecord").checked = Boolean(settings.download_record);
@@ -1167,6 +1169,10 @@
             .map((token) => token.textContent.trim());
         const chunkSize = Math.max(
             1, Number.parseInt(document.getElementById("settingsChunkSize").value, 10) || 2097152);
+        const failureLimit = document.getElementById("settingsMaxConsecutiveFailures").value;
+        const maxConsecutiveFailures = failureLimit === ""
+            ? 5
+            : Math.max(0, Number.parseInt(failureLimit, 10) || 0);
         return {
             work_path: document.getElementById("settingsWorkPath").value.trim(),
             folder_name: document.getElementById("settingsFolderName").value.trim() || "Download",
@@ -1181,6 +1187,7 @@
             image_format: document.getElementById("settingsImageFormat").value,
             video_preference: document.getElementById("settingsVideoPreference").value,
             note_format: document.getElementById("settingsNoteFormat").value,
+            max_consecutive_failures: maxConsecutiveFailures,
             folder_mode: document.getElementById("settingsFolderMode").checked,
             author_archive: document.getElementById("settingsAuthorArchive").checked,
             download_record: document.getElementById("settingsDownloadRecord").checked,

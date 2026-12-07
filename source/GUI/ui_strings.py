@@ -160,6 +160,10 @@ def get_ui_messages() -> dict[str, str]:
         "settings.chunk": _("下载数据块大小"),
         "settings.byte": _("字节"),
         "settings.chunk_help": _("每次从下载响应中读取并写入临时文件的数据量"),
+        "settings.max_consecutive_failures": _("连续失败自动终止阈值"),
+        "settings.max_consecutive_failures_help": _(
+            "连续失败达到该数量时自动终止当前任务，0 为不限制"
+        ),
         "settings.language": _("程序语言"),
         "settings.chinese": "简体中文",
         "settings.english": "English",
