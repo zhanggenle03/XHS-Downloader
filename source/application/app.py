@@ -336,6 +336,8 @@ class XHS:
         result_callback: Callable[[dict], None] | None = None,
         proxy: str | None = None,
         export_csv: bool = True,
+        progress_index: int | None = None,
+        progress_total: int | None = None,
     ) -> list[dict]:
         if not (
             urls := await self.extract_links(
@@ -347,10 +349,13 @@ class XHS:
             return []
         total = len(urls)
         statistics = new_statistics(total)
-        self.logging(_("共 {0} 个小红书作品待处理...").format(total))
+        display_total = progress_total if progress_total is not None else total
+        if progress_index is None or progress_index <= 1:
+            self.logging(_("共 {0} 个小红书作品待处理...").format(display_total))
         result = []
         for i, url_ in enumerate(urls, start=1):
-            self.logging(_("[{0}/{1}] 处理第 {0} 个作品...").format(i, total))
+            display_index = progress_index if progress_index is not None else i
+            self.logging(_("[{0}/{1}] 处理第 {0} 个作品...").format(display_index, display_total))
             fail_before = statistics.fail
             result.append(
                 await self.__deal_extract(

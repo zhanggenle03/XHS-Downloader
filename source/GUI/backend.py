@@ -131,6 +131,8 @@ class TaskState:
     index: list | tuple | None = None
     display_text: str | None = None
     batch_id: str | None = None
+    batch_index: int | None = None
+    batch_total: int | None = None
 
     def as_dict(self) -> dict[str, Any]:
         """转换为可通过 PyWebView 序列化给 JavaScript 的普通字典。"""
@@ -340,7 +342,7 @@ class GuiBackend:
         self.batch_results[batch_id] = []
         self.batch_pending[batch_id] = len(links)
         ids = []
-        for link in links:
+        for batch_index, link in enumerate(links, start=1):
             task_id = uuid4().hex
             self.tasks[task_id] = TaskState(
                 task_id,
@@ -349,6 +351,8 @@ class GuiBackend:
                 index=index,
                 display_text=task_display_id(link),
                 batch_id=batch_id,
+                batch_index=batch_index,
+                batch_total=len(links),
             )
             self.task_queue.put_nowait(task_id)
             ids.append(task_id)
@@ -422,6 +426,8 @@ class GuiBackend:
                     task_id=task.task_id,
                     result_callback=capture_statistics,
                     export_csv=False,
+                    progress_index=task.batch_index,
+                    progress_total=task.batch_total,
                 )
             else:
                 await self.xhs.deal_script_tasks(
