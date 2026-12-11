@@ -470,6 +470,17 @@ svg {
     color: var(--red);
 }
 
+.composer-mode-toggle {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
 .composer textarea {
     display: block;
     width: calc(100% - 40px);

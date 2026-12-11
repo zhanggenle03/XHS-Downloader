@@ -338,6 +338,7 @@ class XHS:
         export_csv: bool = True,
         progress_index: int | None = None,
         progress_total: int | None = None,
+        csv_only: bool = False,
     ) -> list[dict]:
         if not (
             urls := await self.extract_links(
@@ -367,6 +368,7 @@ class XHS:
                     count=statistics,
                     progress_callback=progress_callback,
                     task_id=task_id,
+                    csv_only=csv_only,
                 )
             )
             if statistics.fail > fail_before:
@@ -671,7 +673,14 @@ class XHS:
         count: SimpleNamespace,
         progress_callback: Callable[[dict], None] | None = None,
         task_id: str | None = None,
+        csv_only: bool = False,
     ):
+        if csv_only:
+            # 仅采集模式：不解析下载地址、不建目录、不下载文件、不写笔记和数据库
+            await self.update_author_nickname(data)
+            count.success += 1
+            self.__record_download_result(count, data, "成功", "")
+            return data
         download_type = self.downloader.get_download_type(data["作品类型"])
         if download_type == _("视频"):
             self.__extract_video(data, namespace)
@@ -706,6 +715,7 @@ class XHS:
         progress_callback: Callable[[dict], None] | None = None,
         task_id: str | None = None,
         count: SimpleNamespace | None = None,
+        csv_only: bool = False,
     ):
         """提取并处理一个作品；记录只在进入流程时检查一次。"""
 
@@ -755,6 +765,7 @@ class XHS:
             count=count,
             progress_callback=progress_callback,
             task_id=task_id,
+            csv_only=csv_only,
         )
         self.logging(_("作品处理完成：{0}").format(id_))
         return data

@@ -523,6 +523,10 @@ msgid "请输入小红书图文/视频作品链接"
 msgstr "Please enter the link to the RedNote image or video notes"
 
 #: C:\Users\You\PycharmProjects\XHS-Downloader\source\GUI\ui_strings.py:42
+msgid "仅获取数据"
+msgstr "Data Only"
+
+#: C:\Users\You\PycharmProjects\XHS-Downloader\source\GUI\ui_strings.py:43
 msgid "多个链接之间使用空格或换行分隔"
 msgstr "Separate multiple links with spaces or newlines"
 

@@ -133,6 +133,7 @@ class TaskState:
     batch_id: str | None = None
     batch_index: int | None = None
     batch_total: int | None = None
+    csv_only: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         """转换为可通过 PyWebView 序列化给 JavaScript 的普通字典。"""
@@ -328,6 +329,7 @@ class GuiBackend:
         content: str,
         source: str,
         index: list | tuple | None = None,
+        csv_only: bool = False,
     ) -> list[str]:
         """提取文本中的作品链接，为同一次提交建立批次并逐链接入队。"""
 
@@ -353,6 +355,7 @@ class GuiBackend:
                 batch_id=batch_id,
                 batch_index=batch_index,
                 batch_total=len(links),
+                csv_only=csv_only,
             )
             self.task_queue.put_nowait(task_id)
             ids.append(task_id)
@@ -362,10 +365,11 @@ class GuiBackend:
         self,
         content: str,
         index: list | tuple | None = None,
+        csv_only: bool = False,
     ) -> list[dict[str, Any]]:
         """创建手动任务并返回本次新建的任务；完整队列由状态快照提供。"""
 
-        ids = await self._enqueue_links(content, "manual", index)
+        ids = await self._enqueue_links(content, "manual", index, csv_only)
         if not ids:
             self.add_log(_("提取小红书作品链接失败"), "warning")
         return [self.tasks[i].as_dict() for i in ids]
@@ -419,15 +423,16 @@ class GuiBackend:
             if task.script_data is None:
                 await self.xhs.extract(
                     task.url,
-                    True,
+                    not task.csv_only,
                     index=task.index,
-                    check_record=True,
+                    check_record=not task.csv_only,
                     progress_callback=self.on_file_progress,
                     task_id=task.task_id,
                     result_callback=capture_statistics,
                     export_csv=False,
                     progress_index=task.batch_index,
                     progress_total=task.batch_total,
+                    csv_only=task.csv_only,
                 )
             else:
                 await self.xhs.deal_script_tasks(
@@ -941,10 +946,11 @@ class GuiApi:
         self,
         content: str,
         index: list | tuple | None = None,
+        csv_only: bool = False,
     ) -> list[dict[str, Any]]:
         """通过桥接创建任务。"""
 
-        return self._backend.call(self._backend.create_tasks(content, index))
+        return self._backend.call(self._backend.create_tasks(content, index, csv_only))
 
     def cancel_task(self, task_id: str) -> bool:
         """取消一个仍处于 pending 状态的任务。"""

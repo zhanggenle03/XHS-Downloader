@@ -167,6 +167,7 @@
     // 创建任务区域提交原始输入，作品链接提取和下载规则均由后端处理。
     const urlInput = document.getElementById("urlInput");
     const indexInput = document.getElementById("indexInput");
+    const csvOnlyInput = document.getElementById("csvOnly");
     const createTask = document.getElementById("createTask");
 
     function updateCreateButton() {
@@ -226,7 +227,7 @@
 
     createTask.addEventListener("click", () => {
         void runNativeAction(async () => {
-            const created = await nativeApi.create_tasks(urlInput.value, getImageIndex());
+            const created = await nativeApi.create_tasks(urlInput.value, getImageIndex(), csvOnlyInput.checked);
             if (!created.length) throw new Error(translateText("toast.no_supported_link"));
             urlInput.value = "";
             indexInput.value = "";
@@ -238,7 +239,7 @@
             const content = await nativeApi.paste_content();
             urlInput.value = content;
             updateCreateButton();
-            const created = await nativeApi.create_tasks(content, getImageIndex());
+            const created = await nativeApi.create_tasks(content, getImageIndex(), csvOnlyInput.checked);
             if (!created.length) throw new Error(translateText("toast.no_supported_link"));
             urlInput.value = "";
             indexInput.value = "";
