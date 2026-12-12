@@ -120,6 +120,15 @@ class Manager:
             proxy=self.proxy if self.proxy_download else None,
             impersonate=self.impersonate,
         )
+        # 探测作品可见性：不带 Cookie、不跟随重定向，与主请求并发执行
+        self.probe_client = AsyncSession(
+            headers=self.blank_headers,
+            timeout=self.timeout,
+            verify=False,
+            allow_redirects=False,
+            proxy=self.proxy,
+            impersonate=self.impersonate,
+        )
         self.image_download = self.check_bool(image_download, True)
         self.video_download = self.check_bool(video_download, True)
         self.album_download_mode = self.check_album_download_mode(album_download_mode)
@@ -228,6 +237,7 @@ class Manager:
     async def close(self):
         await self.request_client.close()
         await self.download_client.close()
+        await self.probe_client.close()
         # self.__clean()
         remove_empty_directories(self.root)
         remove_empty_directories(self.folder)

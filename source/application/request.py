@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING
 from curl_cffi.requests import get
 from curl_cffi.requests.exceptions import RequestException
 
-from ..module import ERROR, logging, retry, sleep_time
+from ..module import ERROR, WARNING, logging, retry, sleep_time
 from ..translation import _
 
 if TYPE_CHECKING:
@@ -21,6 +21,7 @@ class Html:
         self.print = manager.print
         self.retry = manager.retry
         self.client = manager.request_client
+        self.probe_client = manager.probe_client
         self.timeout = manager.timeout
         self.proxy = manager.proxy
         self.impersonate = manager.impersonate
@@ -63,6 +64,26 @@ class Html:
                 ERROR,
             )
             return ""
+
+    async def check_note_status(self, url: str) -> str:
+        """裸请求检测作品是否可访问；302 跳 404 视为不可见。"""
+        try:
+            response = await self.probe_client.get(
+                url,
+                headers=self.manager.get_headers(url),
+            )
+            if response.status_code in (301, 302):
+                location = response.headers.get("location", "")
+                if "/404" in location and "errorCode=-510001" in location:
+                    return "不可见"
+            return "正常"
+        except RequestException as error:
+            logging(
+                self.print,
+                _("检测作品状态失败: {0}").format(repr(error)),
+                WARNING,
+            )
+            return "未知"
 
     @staticmethod
     def format_url(url: str) -> str:

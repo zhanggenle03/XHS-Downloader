@@ -168,6 +168,7 @@ class XHS:
         script_host="0.0.0.0",
         script_port=5558,
         album_download_mode="images",
+        check_note_status: bool = False,
         **kwargs,
     ):
         switch_language(language)
@@ -227,6 +228,7 @@ class XHS:
             script_port,
         )
         self.max_consecutive_failures = max_consecutive_failures
+        self.check_note_status = check_note_status
 
     def __extract_image(self, container: dict, data: Namespace):
         links, lives = self.image.get_image_link(data, self.manager.image_format)
@@ -443,6 +445,7 @@ class XHS:
                 "最后更新时间": "",
                 "作者ID": "",
                 "作品标签": "",
+                "笔记状态": "",
                 "收藏数量": "",
                 "评论数量": "",
                 "分享数量": "",
@@ -472,6 +475,7 @@ class XHS:
                 "最后更新时间": container.get("最后更新时间", ""),
                 "作者ID": container.get("作者ID", ""),
                 "作品标签": container.get("作品标签", ""),
+                "笔记状态": container.get("笔记状态", ""),
                 "收藏数量": container.get("收藏数量", ""),
                 "评论数量": container.get("评论数量", ""),
                 "分享数量": container.get("分享数量", ""),
@@ -505,6 +509,7 @@ class XHS:
             "最后更新时间",
             "作者ID",
             "作品标签",
+            "笔记状态",
             "收藏数量",
             "评论数量",
             "分享数量",
@@ -622,17 +627,30 @@ class XHS:
         proxy: str | None = None,
     ) -> Namespace | dict:
         self.logging(_("开始处理作品：{0}").format(id_))
-        html = await self.html.request_url(
-            url,
-            cookie=cookie,
-            proxy=proxy,
-        )
+        if self.check_note_status:
+            html, status = await gather(
+                self.html.request_url(
+                    url,
+                    cookie=cookie,
+                    proxy=proxy,
+                ),
+                self.html.check_note_status(url),
+            )
+        else:
+            html = await self.html.request_url(
+                url,
+                cookie=cookie,
+                proxy=proxy,
+            )
+            status = ""
         namespace = self.__generate_data_object(html)
         if not namespace:
             msg = _("{0} 获取数据失败").format(id_)
             self.logging(msg, ERROR)
             count.fail += 1
             return {}
+        if status:
+            namespace.data.noteStatus = status
         return namespace
 
     async def _check_existing_record(
