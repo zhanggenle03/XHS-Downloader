@@ -229,6 +229,11 @@ class Setting(Screen):
                     value=self.data["script_server"],
                 ),
                 Checkbox(
+                    _("检测作品可见状态"),
+                    id="check_note_status",
+                    value=self.data["check_note_status"],
+                ),
+                Checkbox(
                     _("下载文件使用代理"),
                     id="proxy_download",
                     value=self.data["proxy_download"],
@@ -339,6 +344,7 @@ class Setting(Screen):
                 "author_archive": self.query_one("#author_archive").value,
                 "write_mtime": self.query_one("#write_mtime").value,
                 "script_server": self.query_one("#script_server").value,
+                "check_note_status": self.query_one("#check_note_status").value,
                 "proxy_download": self.query_one("#proxy_download").value,
                 "video_preference": self.query_one("#video_preference").value,
                 "album_download_mode": album_mode.name,

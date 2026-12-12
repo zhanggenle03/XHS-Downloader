@@ -172,6 +172,10 @@ def get_ui_messages() -> dict[str, str]:
         "settings.script_server_help": _(
             "启动 WebSocket 服务，接收来自用户脚本的下载任务"
         ),
+        "settings.check_note_status": _("检测作品可见状态"),
+        "settings.check_note_status_help": _(
+            "开启后，对每条作品额外发送一次请求检测可见性，结果写入 CSV 的「笔记状态」列"
+        ),
         "settings.saved": _("程序配置已保存"),
         "settings.discarded": _("已放弃未保存更改"),
         "about.description": _("小红书（XiaoHongShu、RedNote）作品采集工具"),

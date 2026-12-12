@@ -1142,6 +1142,7 @@
         document.getElementById("settingsChunkSize").value = String(settings.chunk);
         document.getElementById("settingsLanguage").value = settings.language;
         document.getElementById("settingsScriptServer").checked = Boolean(settings.script_server);
+        document.getElementById("settingsCheckNoteStatus").checked = Boolean(settings.check_note_status);
         document.getElementById("settingsProxyDownload").checked = Boolean(settings.proxy_download);
         settingsLoaded = true;
     }
@@ -1203,6 +1204,7 @@
             chunk: chunkSize,
             language: document.getElementById("settingsLanguage").value,
             script_server: document.getElementById("settingsScriptServer").checked,
+            check_note_status: document.getElementById("settingsCheckNoteStatus").checked,
             proxy_download: document.getElementById("settingsProxyDownload").checked,
         };
     }

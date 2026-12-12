@@ -931,6 +931,15 @@ msgstr ""
 msgid "程序配置已保存"
 msgstr ""
 
+msgid "检测作品可见状态"
+msgstr ""
+
+msgid "开启后，对每条作品额外发送一次请求检测可见性，结果写入 CSV 的「笔记状态」列"
+msgstr ""
+
+msgid "检测作品状态失败: {0}"
+msgstr ""
+
 #: C:\Users\You\PycharmProjects\XHS-Downloader\source\GUI\ui_strings.py:168
 msgid "已放弃未保存更改"
 msgstr ""

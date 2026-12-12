@@ -231,6 +231,12 @@ class CLI:
             #         width=55,
             #     ),
             # ),
+            (
+                "--check_note_status",
+                "-cns",
+                "bool",
+                _("是否检测作品可见状态（额外裸请求，结果写入 CSV）"),
+            ),
             ("--update_settings", "-us", "flag", _("是否更新配置文件")),
             ("--help", "-h", "flag", _("查看详细参数说明")),
             ("--version", "-v", "flag", _("查看 XHS-Downloader 版本")),
@@ -379,6 +385,11 @@ class CLI:
 #     ),
 #     callback=CLI.read_cookie,
 # )
+@option(
+    "--check_note_status",
+    "-cns",
+    type=bool,
+)
 @option(
     "--update_settings",
     "-us",

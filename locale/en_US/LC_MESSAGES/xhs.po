@@ -973,6 +973,15 @@ msgstr "Start WebSocket service to receive download tasks from user scripts"
 msgid "程序配置已保存"
 msgstr "Program configuration saved"
 
+msgid "检测作品可见状态"
+msgstr "Check note visibility"
+
+msgid "开启后，对每条作品额外发送一次请求检测可见性，结果写入 CSV 的「笔记状态」列"
+msgstr "When enabled, sends an extra request per note to check visibility and writes the result to the Note Status column of the CSV"
+
+msgid "检测作品状态失败: {0}"
+msgstr "Failed to check note status: {0}"
+
 #: C:\Users\You\PycharmProjects\XHS-Downloader\source\GUI\ui_strings.py:168
 msgid "已放弃未保存更改"
 msgstr "Unsaved changes discarded"

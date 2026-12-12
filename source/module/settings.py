@@ -39,6 +39,7 @@ class Settings:
         "script_server": False,  # 是否启用脚本服务器
         "max_consecutive_failures": 5,  # 连续失败终止阈值，0为不限制
         "note_format": "",  # 作品信息格式(txt/md/all)
+        "check_note_status": False,  # 是否检测作品可见状态（额外裸请求）
         "disclaimer_accepted": False,  # 是否已同意免责声明
     }
     # 根据操作系统设置编码格式

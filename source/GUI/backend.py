@@ -782,6 +782,7 @@ class GuiBackend:
                     "write_mtime": manager.write_mtime,
                     "script_server": manager.script_server,
                     "note_format": manager.note_format,
+                    "check_note_status": self.xhs.check_note_status,
                 }
             )
             effective_path = manager.path
